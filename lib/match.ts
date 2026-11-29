@@ -24,6 +24,11 @@ export function normalize(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** Junta letras repetidas para tolerar estiramientos y dedazos: "lupaaa" -> "lupa", "luppa" -> "lupa". */
+function collapseRepeats(s: string): string {
+  return s.replace(/(\p{L})\1+/gu, "$1");
+}
+
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -32,12 +37,13 @@ function escapeRegex(s: string): string {
  * ¿El texto contiene la palabra clave como palabra completa? ("quiero LUPA!!" sí, "lupanar" no)
  * La palabra puede traer variantes separadas por comas para cubrir errores: "LUPA, LUPPA, LOPA".
  * También acepta frases: "quiero info".
+ * Las letras repetidas no cuentan: "LUPAAA", "luupa" y "luppa" coinciden con "LUPA".
  */
 export function containsKeyword(text: string, keyword: string): boolean {
-  const t = normalize(text);
+  const t = collapseRepeats(normalize(text));
   return keyword
     .split(",")
-    .map((k) => normalize(k).trim().replace(/\s+/g, " "))
+    .map((k) => collapseRepeats(normalize(k)).trim().replace(/\s+/g, " "))
     .filter(Boolean)
     .some((kw) => {
       const pattern = kw.split(" ").map(escapeRegex).join("\\s+");

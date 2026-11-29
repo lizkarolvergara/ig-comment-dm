@@ -48,3 +48,14 @@ describe("variantes separadas por comas", () => {
     expect(containsKeyword("quiero informacion", "quiero info")).toBe(false);
   });
 });
+
+describe("letras repetidas", () => {
+  it.each(["Lupaaa", "LUPAAAA!!", "luuupa", "Llupa porfa", "luppa"])("sí: %s", (t) =>
+    expect(containsKeyword(t, "LUPA")).toBe(true),
+  );
+  it.each(["lupanar", "lupaaanar", "lup"])("no: %s", (t) => expect(containsKeyword(t, "LUPA")).toBe(false));
+  it("palabras clave con letras dobles", () => {
+    expect(containsKeyword("quiero el link", "LINK, ENLACE")).toBe(true);
+    expect(containsKeyword("passame el enllace", "pasame, enlace")).toBe(true);
+  });
+});

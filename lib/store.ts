@@ -47,6 +47,8 @@ export interface Store {
   ruleStats(): Promise<Record<number, { dm: number; fallback: number; pending: number }>>;
   /** Inserta si no existe. Devuelve true si era nuevo. */
   insertEvent(row: Omit<EventRow, "dm_sent" | "dm_undeliverable" | "replied" | "attempts" | "error">): Promise<boolean>;
+  /** Marca como coincidente un evento que se guardó sin coincidencia. No toca los que ya coincidían. */
+  promoteEvent(commentId: string, keywordId: number): Promise<void>;
   /** Reserva el evento (lock ~60s). null si ya está completo o lo tiene otro proceso. */
   claim(commentId: string): Promise<EventRow | null>;
   updateEvent(commentId: string, patch: Partial<EventRow> & { locked_until?: string | null }): Promise<void>;
@@ -114,6 +116,15 @@ export function supabaseStore(client?: SupabaseClient): Store {
         await db.from("events").upsert(row, { onConflict: "comment_id", ignoreDuplicates: true }).select("comment_id"),
       ) as unknown[];
       return data.length > 0;
+    },
+    async promoteEvent(commentId, keywordId) {
+      check(
+        await db
+          .from("events")
+          .update({ matched: true, keyword_id: keywordId, updated_at: new Date().toISOString() })
+          .eq("comment_id", commentId)
+          .eq("matched", false),
+      );
     },
     async claim(commentId) {
       const data = check(await db.rpc("claim_event", { p_comment_id: commentId, p_seconds: 60 })) as EventRow[];

@@ -47,6 +47,8 @@ export async function processComment(c: IncomingComment, source: string, deps: D
     keyword_id: kw?.id ?? null,
   });
   if (!kw && isNew) return "no-match";
+  // Ya estaba registrado sin coincidencia y ahora sí coincide (se agregó o cambió una regla): pasarlo a la cola.
+  if (kw && !isNew) await store.promoteEvent(c.id, kw.id);
 
   // 3. Reservarlo: si otro proceso lo tiene o ya está completo, salir.
   const ev = await store.claim(c.id);

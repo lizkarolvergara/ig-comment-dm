@@ -1,5 +1,5 @@
 import type { IgComment, MediaSummary } from "./instagram.js";
-import { isGlobal, shortcodeFromUrl, type Keyword } from "./match.js";
+import { isGlobal, pickKeyword, shortcodeFromUrl, type Keyword } from "./match.js";
 import { MAX_ATTEMPTS, processComment, type Deps, type Outcome } from "./process.js";
 
 const SEVEN_DAYS_MS = 7 * 24 * 3600 * 1000;
@@ -20,10 +20,13 @@ export async function pollMedia(mediaId: string, deps: Deps, source = "poll", no
     (c) => !c.timestamp || now.getTime() - new Date(c.timestamp).getTime() < SEVEN_DAYS_MS,
   );
   const known = await deps.store.knownComments(mediaId);
+  const keywords = await deps.store.activeKeywords();
   const counts: Partial<Record<Outcome, number>> = {};
   for (const c of comments) {
     const k = known.get(c.id);
-    if (k && (!k.matched || k.replied || k.attempts > MAX_ATTEMPTS)) continue;
+    if (k && (k.replied || k.attempts > MAX_ATTEMPTS)) continue;
+    // Guardado sin coincidencia: solo se reprocesa si con las reglas actuales sí coincide.
+    if (k && !k.matched && !pickKeyword(c.text ?? "", mediaId, keywords)) continue;
     const outcome = await processComment(
       { id: c.id, text: c.text ?? "", mediaId, fromId: c.from?.id, username: c.from?.username ?? c.username, createdAt: c.timestamp },
       source,
