@@ -37,6 +37,10 @@ export function memoryStore(keywords: Keyword[], state: Partial<AppState> = {}) 
       events.set(row.comment_id, { ...row, dm_sent: false, dm_undeliverable: false, replied: false, attempts: 0, error: null });
       return true;
     },
+    promoteEvent: async (id, keywordId) => {
+      const e = events.get(id);
+      if (e && !e.matched) Object.assign(e, { matched: true, keyword_id: keywordId });
+    },
     claim: async (id) => {
       const e = events.get(id);
       if (!e || !e.matched || e.replied) return null;

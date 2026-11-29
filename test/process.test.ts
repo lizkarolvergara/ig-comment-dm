@@ -216,3 +216,28 @@ describe("reglas por post", () => {
     expect((kws[0] as any).resolve_error).toContain("No encontré");
   });
 });
+
+describe("comentarios guardados sin coincidencia", () => {
+  it("se responden si después una regla sí coincide", async () => {
+    const strict = { ...LUPA, keyword: "HOLA" };
+    const { store, events } = memoryStore([strict]);
+    const { ig, calls } = fakeIg({ comments: { M1: [{ id: "X", text: "Lupaaa", from: { id: "U9", username: "x" } }] } });
+    await pollMedia("M1", { store, ig });
+    expect(events.get("X")?.matched).toBe(false);
+    expect(calls.dm).toHaveLength(0);
+
+    // Se cambia la regla y el siguiente ciclo lo recoge.
+    strict.keyword = "LUPA";
+    await pollMedia("M1", { store, ig });
+    expect(calls.dm).toEqual(["X"]);
+    expect(events.get("X")).toMatchObject({ matched: true, dm_sent: true, replied: true });
+  });
+
+  it("no reprocesa los que siguen sin coincidir", async () => {
+    const { store } = memoryStore([LUPA]);
+    const { ig, calls } = fakeIg({ comments: { M1: [{ id: "Y", text: "qué lindo", from: { id: "U8" } }] } });
+    await pollMedia("M1", { store, ig });
+    await pollMedia("M1", { store, ig });
+    expect(calls.dm).toHaveLength(0);
+  });
+});
